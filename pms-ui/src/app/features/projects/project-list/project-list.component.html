@@ -1,0 +1,71 @@
+<div class="header-row">
+  <h1>Projects</h1>
+  <button class="primary" (click)="showCreateModal.set(true)">+ New Project</button>
+</div>
+
+<div class="card">
+  <div class="toolbar">
+    <input
+      type="text"
+      placeholder="Search by name or code..."
+      [ngModel]="searchTerm"
+      (ngModelChange)="onSearchChange($event)"
+      class="search-input" />
+  </div>
+
+  @if (loading()) {
+    <p>Loading...</p>
+  } @else if (errorMessage()) {
+    <p class="error-text">{{ errorMessage() }}</p>
+  } @else {
+    @if (result(); as r) {
+      <table>
+        <thead>
+          <tr>
+            <th (click)="sort('code')" class="sortable">Code</th>
+            <th (click)="sort('name')" class="sortable">Name</th>
+            <th (click)="sort('startdate')" class="sortable">Start Date</th>
+            <th>End Date</th>
+            <th (click)="sort('status')" class="sortable">Status</th>
+            <th>Employees</th>
+            <th>Tasks</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of r.items; track p.id) {
+            <tr class="clickable-row" (click)="openProject(p.id)">
+              <td>{{ p.projectCode }}</td>
+              <td>{{ p.name }}</td>
+              <td>{{ p.startDate | date:'mediumDate' }}</td>
+              <td>{{ p.endDate ? (p.endDate | date:'mediumDate') : '-' }}</td>
+              <td><span class="badge" [ngClass]="statusCssClass[p.status]">{{ statusLabels[p.status] }}</span></td>
+              <td>{{ p.assignedEmployeeCount }}</td>
+              <td>{{ p.taskCount }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7">No projects found.</td></tr>
+          }
+        </tbody>
+      </table>
+
+      <div class="pagination">
+        <span>Page {{ r.pageNumber }} of {{ r.totalPages || 1 }} ({{ r.totalCount }} total)</span>
+        <div class="page-buttons">
+          <button class="secondary" [disabled]="r.pageNumber <= 1" (click)="goToPage(r.pageNumber - 1)">Prev</button>
+          <button class="secondary" [disabled]="r.pageNumber >= r.totalPages" (click)="goToPage(r.pageNumber + 1)">Next</button>
+        </div>
+      </div>
+    }
+  }
+</div>
+
+@if (showCreateModal()) {
+  <app-modal title="New Project" (close)="showCreateModal.set(false)">
+    <app-project-form
+      [saving]="saving()"
+      [serverError]="createError()"
+      (save)="createProject($event)"
+      (cancel)="showCreateModal.set(false)">
+    </app-project-form>
+  </app-modal>
+}

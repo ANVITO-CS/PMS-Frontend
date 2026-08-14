@@ -1,0 +1,203 @@
+@if (loading()) {
+  <p>Loading...</p>
+} @else if (errorMessage()) {
+  <p class="error-text">{{ errorMessage() }}</p>
+} @else {
+  @if (project(); as p) {
+
+<div class="header-row">
+  <div>
+    <a href="javascript:void(0)" class="back-link" (click)="router.navigate(['/projects'])">&larr; Back to Projects</a>
+    <h1>{{ p.name }} <span class="badge" [ngClass]="statusCssClass[p.status]">{{ statusLabels[p.status] }}</span></h1>
+    <p class="code">{{ p.projectCode }}</p>
+  </div>
+  <div class="header-actions">
+    <button class="secondary" [disabled]="isCompleted" (click)="showEditModal.set(true)">Edit</button>
+    <button class="danger" (click)="deleteProject()">Delete</button>
+  </div>
+</div>
+
+@if (isCompleted) {
+  <p class="locked-notice">This project is Completed and locked from further edits.</p>
+}
+
+<div class="tabs">
+  <button [class.active]="activeTab() === 'overview'" (click)="activeTab.set('overview')">Overview</button>
+  <button [class.active]="activeTab() === 'employees'" (click)="activeTab.set('employees')">Employees ({{ p.assignedEmployees.length }})</button>
+  <button [class.active]="activeTab() === 'tasks'" (click)="activeTab.set('tasks')">Tasks ({{ p.tasks.length }})</button>
+</div>
+
+@if (activeTab() === 'overview') {
+  <div class="card">
+    <div class="detail-grid">
+      <div><label>Start Date</label><p>{{ p.startDate | date:'mediumDate' }}</p></div>
+      <div><label>End Date</label><p>{{ p.endDate ? (p.endDate | date:'mediumDate') : '-' }}</p></div>
+      <div><label>Status</label><p>{{ statusLabels[p.status] }}</p></div>
+    </div>
+  </div>
+}
+
+@if (activeTab() === 'employees') {
+  <div class="card">
+    <div class="section-header">
+      <h3>Assigned Employees</h3>
+      <button class="primary" [disabled]="isCompleted" (click)="openAssignModal()">+ Assign Employee</button>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Name</th><th>Allocation</th><th>Assigned On</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (a of p.assignedEmployees; track a.id) {
+          <tr>
+            <td>{{ a.employeeName }}</td>
+            <td>{{ a.allocationPercent }}%</td>
+            <td>{{ a.assignedDateUtc | date:'mediumDate' }}</td>
+            <td><button class="secondary" [disabled]="isCompleted" (click)="removeEmployee(a.id)">Remove</button></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="4">No employees assigned yet.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+@if (activeTab() === 'tasks') {
+  <div class="card">
+    <div class="section-header">
+      <h3>Tasks</h3>
+      <button class="primary" [disabled]="isCompleted" (click)="openTaskModal(null)">+ Add Task</button>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Task</th><th>Assignee</th><th>Est. Hrs</th><th>Actual Hrs</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (t of p.tasks; track t.id) {
+          <tr>
+            <td>{{ t.taskName }}</td>
+            <td>{{ t.employeeName }}</td>
+            <td>{{ t.estimatedHours }}</td>
+            <td>{{ t.actualHours ?? '-' }}</td>
+            <td>{{ taskStatusLabels[t.status] }}</td>
+            <td class="row-actions">
+              <button class="secondary" [disabled]="isCompleted" (click)="openTaskModal(t)">Edit</button>
+              <button class="danger" [disabled]="isCompleted" (click)="deleteTask(t)">Delete</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6">No tasks yet.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+<!-- Edit project modal -->
+@if (showEditModal()) {
+  <app-modal title="Edit Project" (close)="showEditModal.set(false)">
+    <app-project-form
+      [project]="p"
+      [saving]="saving()"
+      [serverError]="saveError()"
+      (save)="saveProject($event)"
+      (cancel)="showEditModal.set(false)">
+    </app-project-form>
+  </app-modal>
+}
+
+<!-- Assign employee modal -->
+@if (showAssignModal()) {
+  <app-modal title="Assign Employee" (close)="showAssignModal.set(false)">
+    <div class="form-row">
+      <label>Search Employee</label>
+      <input type="text" placeholder="Type a name or email..." (input)="onEmployeeSearchInput($any($event.target).value)" />
+      @if (searching()) {
+        <p class="hint-text">Searching...</p>
+      }
+      @if (employeeResults().length > 0) {
+        <ul class="search-results">
+          @for (emp of employeeResults(); track emp.id) {
+            <li (click)="pickEmployee(emp)">
+              {{ emp.fullName }} <small>({{ emp.email }}) - {{ emp.totalAllocationPercent }}% allocated</small>
+            </li>
+          }
+        </ul>
+      }
+      @if (selectedEmployee) {
+        <p class="selected-chip">Selected: {{ selectedEmployee.fullName }}</p>
+      }
+    </div>
+
+    <div class="form-row">
+      <label>Allocation %</label>
+      <input type="number" min="1" max="100" [(ngModel)]="allocationPercent" [ngModelOptions]="{standalone: true}" />
+    </div>
+
+    @if (assignError()) {
+      <p class="error-text">{{ assignError() }}</p>
+    }
+
+    <div class="actions">
+      <button class="secondary" (click)="showAssignModal.set(false)">Cancel</button>
+      <button class="primary" [disabled]="assigning()" (click)="confirmAssign()">
+        {{ assigning() ? 'Assigning...' : 'Assign' }}
+      </button>
+    </div>
+  </app-modal>
+}
+
+<!-- Task modal -->
+@if (showTaskModal()) {
+  <app-modal [title]="editingTask() ? 'Edit Task' : 'Add Task'" (close)="showTaskModal.set(false)">
+    <form [formGroup]="taskForm" (ngSubmit)="saveTask()">
+      <div class="form-row">
+        <label for="taskName">Task Name</label>
+        <input id="taskName" formControlName="taskName" />
+      </div>
+
+      <div class="form-row">
+        <label for="employeeId">Assignee</label>
+        <select id="employeeId" formControlName="employeeId">
+          <option [value]="0" disabled>Select an assigned employee...</option>
+          @for (a of p.assignedEmployees; track a.employeeId) {
+            <option [value]="a.employeeId">{{ a.employeeName }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="two-col">
+        <div class="form-row">
+          <label for="estimatedHours">Estimated Hours</label>
+          <input id="estimatedHours" type="number" step="0.5" formControlName="estimatedHours" />
+        </div>
+        <div class="form-row">
+          <label for="actualHours">Actual Hours</label>
+          <input id="actualHours" type="number" step="0.5" formControlName="actualHours" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label for="taskStatus">Status</label>
+        <select id="taskStatus" formControlName="status">
+          <option [value]="ProjectTaskStatus.ToDo">To Do</option>
+          <option [value]="ProjectTaskStatus.InProgress">In Progress</option>
+          <option [value]="ProjectTaskStatus.Completed">Completed</option>
+        </select>
+      </div>
+
+      @if (taskError()) {
+        <p class="error-text">{{ taskError() }}</p>
+      }
+
+      <div class="actions">
+        <button type="button" class="secondary" (click)="showTaskModal.set(false)">Cancel</button>
+        <button type="submit" class="primary" [disabled]="taskSaving()">{{ taskSaving() ? 'Saving...' : 'Save' }}</button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+  }
+}

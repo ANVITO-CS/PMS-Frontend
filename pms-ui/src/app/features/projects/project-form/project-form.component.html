@@ -1,0 +1,50 @@
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <div class="form-row">
+    <label for="projectCode">Project Code</label>
+    <input id="projectCode" formControlName="projectCode" placeholder="PRJ-1005" />
+    @if (form.controls.projectCode.invalid && form.controls.projectCode.touched) {
+      <p class="error-text">Project code is required.</p>
+    }
+  </div>
+
+  <div class="form-row">
+    <label for="name">Project Name</label>
+    <input id="name" formControlName="name" />
+    @if (form.controls.name.invalid && form.controls.name.touched) {
+      <p class="error-text">Project name is required.</p>
+    }
+  </div>
+
+  <div class="two-col">
+    <div class="form-row">
+      <label for="startDate">Start Date</label>
+      <input id="startDate" type="date" formControlName="startDate" />
+      @if (form.controls.startDate.invalid && form.controls.startDate.touched) {
+        <p class="error-text">Start date is required.</p>
+      }
+    </div>
+
+    <div class="form-row">
+      <label for="endDate">End Date</label>
+      <input id="endDate" type="date" formControlName="endDate" />
+    </div>
+  </div>
+
+  <div class="form-row">
+    <label for="status">Status</label>
+    <select id="status" formControlName="status">
+      @for (opt of statusOptions; track opt) {
+        <option [value]="opt">{{ statusLabels[opt] }}</option>
+      }
+    </select>
+  </div>
+
+  @if (serverError) {
+    <p class="error-text">{{ serverError }}</p>
+  }
+
+  <div class="actions">
+    <button type="button" class="secondary" (click)="cancel.emit()">Cancel</button>
+    <button type="submit" class="primary" [disabled]="saving">{{ saving ? 'Saving...' : 'Save' }}</button>
+  </div>
+</form>

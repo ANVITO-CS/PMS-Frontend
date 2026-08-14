@@ -1,0 +1,26 @@
+.header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.toolbar { margin-bottom: 1rem; }
+.search-input { max-width: 320px; }
+
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable:hover { color: var(--color-primary); }
+
+.clickable-row { cursor: pointer; }
+.clickable-row:hover { background: #f8fafc; }
+
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.page-buttons { display: flex; gap: 0.5rem; }

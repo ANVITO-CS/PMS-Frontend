@@ -1,0 +1,43 @@
+<h1>Dashboard</h1>
+
+@if (loading()) {
+  <p>Loading...</p>
+} @else if (errorMessage()) {
+  <p class="error-text">{{ errorMessage() }}</p>
+} @else {
+  @if (dashboard(); as d) {
+    <div class="stat-grid">
+      <div class="card stat">
+        <span class="stat-label">Total Employees</span>
+        <span class="stat-value">{{ d.totalEmployees }}</span>
+      </div>
+      <div class="card stat">
+        <span class="stat-label">Active Employees</span>
+        <span class="stat-value">{{ d.activeEmployees }}</span>
+      </div>
+      <div class="card stat">
+        <span class="stat-label">Total Projects</span>
+        <span class="stat-value">{{ d.totalProjects }}</span>
+      </div>
+      <div class="card stat">
+        <span class="stat-label">Active Projects</span>
+        <span class="stat-value">{{ d.activeProjects }}</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Department-wise Employee Count</h3>
+      <div class="bar-chart">
+        @for (dept of d.departmentWiseEmployeeCount; track dept.departmentName) {
+          <div class="bar-row">
+            <span class="bar-label">{{ dept.departmentName }}</span>
+            <div class="bar-track">
+              <div class="bar-fill" [style.width.%]="(dept.employeeCount / maxDeptCount()) * 100"></div>
+            </div>
+            <span class="bar-value">{{ dept.employeeCount }}</span>
+          </div>
+        }
+      </div>
+    </div>
+  }
+}

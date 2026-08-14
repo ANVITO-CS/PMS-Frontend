@@ -1,0 +1,26 @@
+<div class="login-wrap">
+  <form class="card login-card" [formGroup]="form" (ngSubmit)="submit()">
+    <h1>Project Management System</h1>
+    <p class="subtitle">Sign in to continue</p>
+
+    <div class="form-row">
+      <label for="username">Username</label>
+      <input id="username" type="text" formControlName="username" autocomplete="username" />
+    </div>
+
+    <div class="form-row">
+      <label for="password">Password</label>
+      <input id="password" type="password" formControlName="password" autocomplete="current-password" />
+    </div>
+
+    @if (errorMessage()) {
+      <p class="error-text">{{ errorMessage() }}</p>
+    }
+
+    <button type="submit" class="primary full-width" [disabled]="loading()">
+      {{ loading() ? 'Signing in...' : 'Sign in' }}
+    </button>
+
+    <p class="hint">Default: admin / Admin&#64;123</p>
+  </form>
+</div>
